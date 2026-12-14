@@ -29,6 +29,18 @@ export default defineConfig(() => {
         },
       },
       {
+        name: 'github-pages-root-bridge',
+        transformIndexHtml: {
+          order: 'pre' as const,
+          handler(html: string): string {
+            return html.replace(
+              /<!-- GITHUB_PAGES_ROOT_START -->[\s\S]*?<!-- GITHUB_PAGES_ROOT_END -->/,
+              '<script type="module" src="/src/main.tsx"></script>',
+            );
+          },
+        },
+      },
+      {
         name: 'sync-github-pages-docs',
         apply: 'build',
         closeBundle(error?: Error): void {
@@ -42,23 +54,35 @@ export default defineConfig(() => {
           }
           fs.rmSync(docsDir, {recursive: true, force: true});
           fs.mkdirSync(path.join(docsDir, 'assets'), {recursive: true});
+
+          const distAssetsDir = path.join(distDir, 'assets');
+          let mainJsName = '';
+          let mainCssName = '';
+          if (fs.existsSync(distAssetsDir)) {
+            for (const entry of fs.readdirSync(distAssetsDir, {withFileTypes: true})) {
+              if (entry.name === 'aistudio') continue;
+              const srcPath = path.join(distAssetsDir, entry.name);
+              fs.cpSync(srcPath, path.join(docsDir, 'assets', entry.name), {
+                recursive: true,
+                force: true,
+              });
+              if (entry.isFile() && entry.name.endsWith('.js') && !mainJsName) {
+                mainJsName = entry.name;
+                fs.copyFileSync(srcPath, path.join(docsDir, 'assets', 'app.js'));
+              } else if (entry.isFile() && entry.name.endsWith('.css') && !mainCssName) {
+                mainCssName = entry.name;
+                fs.copyFileSync(srcPath, path.join(docsDir, 'assets', 'app.css'));
+              }
+            }
+          }
+
           const distHtml = path.join(distDir, 'index.html');
           if (fs.existsSync(distHtml)) {
             fs.copyFileSync(distHtml, path.join(docsDir, 'index.html'));
           }
-          const distAssetsDir = path.join(distDir, 'assets');
-          if (fs.existsSync(distAssetsDir)) {
-            for (const entry of fs.readdirSync(distAssetsDir, {withFileTypes: true})) {
-              if (entry.name === 'aistudio') continue;
-              fs.cpSync(
-                path.join(distAssetsDir, entry.name),
-                path.join(docsDir, 'assets', entry.name),
-                {recursive: true, force: true},
-              );
-            }
-          }
           fs.writeFileSync(path.join(distDir, '.nojekyll'), '');
           fs.writeFileSync(path.join(docsDir, '.nojekyll'), '');
+          fs.writeFileSync(path.resolve(__dirname, '.nojekyll'), '');
         },
       },
     ],
