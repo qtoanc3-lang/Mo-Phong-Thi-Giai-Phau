@@ -1,0 +1,6 @@
+{
+  "name": "Giải Phẫu Pro — Mô Phỏng Thi CBT 500 Câu",
+  "description": "Ứng dụng mô phỏng thi trắc nghiệm CBT Giải phẫu học (500 câu, 10 hệ cơ quan) định hướng sinh viên Răng Hàm Mặt.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
