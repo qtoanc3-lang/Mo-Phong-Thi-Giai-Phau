@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -25,6 +26,38 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+        },
+      },
+      {
+        name: 'sync-github-pages-docs',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const docsDir = path.resolve(__dirname, 'docs');
+          if (!fs.existsSync(distDir)) {
+            return;
+          }
+          fs.rmSync(docsDir, {recursive: true, force: true});
+          fs.mkdirSync(path.join(docsDir, 'assets'), {recursive: true});
+          const distHtml = path.join(distDir, 'index.html');
+          if (fs.existsSync(distHtml)) {
+            fs.copyFileSync(distHtml, path.join(docsDir, 'index.html'));
+          }
+          const distAssetsDir = path.join(distDir, 'assets');
+          if (fs.existsSync(distAssetsDir)) {
+            for (const entry of fs.readdirSync(distAssetsDir, {withFileTypes: true})) {
+              if (entry.name === 'aistudio') continue;
+              fs.cpSync(
+                path.join(distAssetsDir, entry.name),
+                path.join(docsDir, 'assets', entry.name),
+                {recursive: true, force: true},
+              );
+            }
+          }
+          fs.writeFileSync(path.join(docsDir, '.nojekyll'), '');
         },
       },
     ],
